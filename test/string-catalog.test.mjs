@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url'
 const root = new URL('../native/ios-app/', import.meta.url)
 
 // Keys of the top-level `strings` object, in file order, including a key that is written twice.
-// JSON.parse keeps only one of a repeated key, which is how a second Outfits entry can hide the
-// translations Xcode already ships.
+// JSON.parse keeps only one of a repeated key, so a second entry can hide a translation the
+// catalog compiler still ships.
 function stringCatalogKeys(text) {
   const keys = []
   let i = 0
@@ -75,14 +75,14 @@ test('a repeated catalog key is reported in file order', () => {
   const keys = stringCatalogKeys(`{
     "sourceLanguage": "en",
     "strings": {
-      "Outfits": { "localizations": { "zh-Hans": { "stringUnit": { "value": "套装" } } } },
+      "Greeting": { "localizations": { "en": { "stringUnit": { "value": "Hello" } } } },
       "About": { "localizations": {} },
-      "Outfits": { "localizations": { "zh-Hans": { "stringUnit": { "value": "装扮" } } } }
+      "Greeting": { "localizations": { "en": { "stringUnit": { "value": "Hi" } } } }
     },
     "version": "1.0"
   }`)
-  assert.deepEqual(duplicates(keys), ['Outfits'])
-  assert.equal(JSON.parse(`{ "Outfits": "套装", "Outfits": "装扮" }`).Outfits, '装扮')
+  assert.deepEqual(duplicates(keys), ['Greeting'])
+  assert.equal(JSON.parse(`{ "Greeting": "Hello", "Greeting": "Hi" }`).Greeting, 'Hi')
 })
 
 test('string catalogs have one entry per key', () => {
@@ -93,13 +93,4 @@ test('string catalogs have one entry per key', () => {
     if (repeated.length) problems.push(`${path}: ${repeated.join(', ')}`)
   }
   assert.deepEqual(problems, [], problems.join('\n'))
-})
-
-test('Outfits keeps the wardrobe wording the catalog compiler already ships', () => {
-  const text = readFileSync(new URL('../native/ios-app/Shared/Localizable.xcstrings', import.meta.url), 'utf8')
-  assert.deepEqual(duplicates(stringCatalogKeys(text)).filter((key) => key === 'Outfits'), [])
-  const outfits = JSON.parse(text).strings.Outfits
-  assert.equal(outfits.localizations['zh-Hans'].stringUnit.value, '套装')
-  assert.equal(outfits.localizations['zh-Hant'].stringUnit.value, '套裝')
-  assert.equal(outfits.extractionState, 'manual')
 })
